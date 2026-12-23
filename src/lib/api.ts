@@ -308,14 +308,15 @@ type ExpenseRow = {
   source: ExpenseSource | null;
   created_at: string;
   fm_expense_tags: Array<{ tag_id: string }> | null;
-  fm_profiles: { display_name: string } | Array<{ display_name: string }> | null;
 };
 
+// Важно: не встраиваем fm_profiles в fm_expenses через PostgREST — у расходов
+// два внешних ключа к профилям (user_id и created_by), и встраивание неоднозначно.
+// Имена участников подтягиваем отдельным запросом (RLS сама ограничит видимые профили).
 const EXPENSE_SELECT =
-  "id, amount, spent_at, note, category_id, user_id, source, created_at, fm_expense_tags(tag_id), fm_profiles!user_id(display_name)";
+  "id, amount, spent_at, note, category_id, user_id, source, created_at, fm_expense_tags(tag_id)";
 
-function mapExpenseRow(row: ExpenseRow): Expense {
-  const profile = Array.isArray(row.fm_profiles) ? row.fm_profiles[0] : row.fm_profiles;
+function mapExpenseRow(row: ExpenseRow, profileNames: Map<string, string>): Expense {
   return {
     id: row.id,
     amount: Number(row.amount),
@@ -323,7 +324,7 @@ function mapExpenseRow(row: ExpenseRow): Expense {
     note: row.note ?? "",
     categoryId: row.category_id,
     userId: row.user_id,
-    spenderName: profile?.display_name ?? null,
+    spenderName: row.user_id ? (profileNames.get(row.user_id) ?? null) : null,
     source: row.source === "import" ? "import" : "manual",
     createdAt: row.created_at,
     tagIds: Array.from(new Set((row.fm_expense_tags ?? []).map((link) => link.tag_id))),
@@ -335,21 +336,34 @@ export async function fetchExpenses(
   fromIso: string,
   toIso: string,
 ): Promise<Expense[]> {
-  const { data, error } = await db()
-    .from("fm_expenses")
-    .select(EXPENSE_SELECT)
-    .eq("family_id", familyId)
-    .gte("spent_at", fromIso)
-    .lte("spent_at", toIso)
-    .order("spent_at", { ascending: false })
-    .order("created_at", { ascending: false });
+  const [expensesRes, profilesRes] = await Promise.all([
+    db()
+      .from("fm_expenses")
+      .select(EXPENSE_SELECT)
+      .eq("family_id", familyId)
+      .gte("spent_at", fromIso)
+      .lte("spent_at", toIso)
+      .order("spent_at", { ascending: false })
+      .order("created_at", { ascending: false }),
+    db().from("fm_profiles").select("user_id, display_name"),
+  ]);
 
-  if (error) {
-    throw error;
+  if (expensesRes.error) {
+    throw expensesRes.error;
   }
 
-  return ((data ?? []) as unknown as ExpenseRow[])
-    .map(mapExpenseRow)
+  const profileNames = new Map<string, string>();
+  if (!profilesRes.error) {
+    for (const profile of (profilesRes.data ?? []) as unknown as Array<{
+      user_id: string;
+      display_name: string;
+    }>) {
+      profileNames.set(profile.user_id, profile.display_name);
+    }
+  }
+
+  return ((expensesRes.data ?? []) as unknown as ExpenseRow[])
+    .map((row) => mapExpenseRow(row, profileNames))
     .sort(
       (a, b) =>
         b.spentAt.localeCompare(a.spentAt) || b.createdAt.localeCompare(a.createdAt),
