@@ -86,10 +86,21 @@ tools/                 тесты разбора выписок (npx tsx tools/t
 npm run build
 ```
 
-Статический сайт появится в папке `out/` — его можно выложить на обычный статический хостинг
-(например, Timeweb, как `eng app`). Важно: переменные `NEXT_PUBLIC_*` вшиваются в сборку
-на этапе `npm run build`, поэтому `.env.local` (или переменные окружения CI) должны быть
-заданы до сборки.
+Статический сайт появится в папке `out/` — его можно выложить на обычный статический хостинг.
+Важно: переменные `NEXT_PUBLIC_*` вшиваются в сборку на этапе `npm run build`, поэтому
+`.env.local` (или переменные окружения CI) должны быть заданы до сборки.
+
+### Продовый деплой (Timeweb Cloud App Platform)
+
+- Репозиторий: `https://github.com/Sergey4396/family-money` (ветка `main`)
+- Приложение Timeweb Cloud: `family-money` (App Platform, тип `frontend`, фреймворк `next.js`,
+  Node 22, `index_dir: /out`, тариф MSK). ID приложения: `315583`.
+- Сайт: `https://sergey4396-family-money-c82b.twc1.net`
+- Команда сборки на стороне Timeweb: `npm ci --include=dev && npm run build`.
+  Переменные `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_ANON_KEY` заданы в настройках
+  приложения в Timeweb.
+- Автодеплой выключен: после пуша в `main` нужно запустить деплой в панели App Platform
+  или через API: `POST /api/v1/apps/315583/deploy`.
 
 ## Проверки
 
