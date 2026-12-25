@@ -57,8 +57,8 @@ export default function AnalyticsView() {
         const currentRange = monthRange(month);
         const previousRange = monthRange(shiftMonth(month, -1));
         const [current, previous] = await Promise.all([
-          fetchExpenses(familyId, currentRange.start, currentRange.end),
-          fetchExpenses(familyId, previousRange.start, previousRange.end),
+          fetchExpenses(currentRange.start, currentRange.end),
+          fetchExpenses(previousRange.start, previousRange.end),
         ]);
         if (cancelled) {
           return;

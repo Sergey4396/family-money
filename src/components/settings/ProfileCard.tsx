@@ -6,7 +6,6 @@ import { useFamily } from "@/components/FamilyProvider";
 import { LogOutIcon, UserIcon } from "@/components/icons";
 import { updateProfileName } from "@/lib/api";
 import { translateError } from "@/lib/errors";
-import { supabase } from "@/lib/supabase";
 import {
   cardClass,
   errorBoxClass,
@@ -17,7 +16,7 @@ import {
 } from "@/lib/styles";
 
 export default function ProfileCard() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, refreshUser } = useAuth();
   const { members, refreshMembers } = useFamily();
 
   const myMember = members.find((member) => member.userId === user?.id);
@@ -47,15 +46,9 @@ export default function ProfileCard() {
     setBusy(true);
     setMessage(null);
     try {
-      await updateProfileName(user.id, clean);
-      if (supabase) {
-        try {
-          await supabase.auth.updateUser({ data: { display_name: clean } });
-        } catch {
-          // Имя в профиле уже сохранено — метаданные Auth не критичны.
-        }
-      }
+      await updateProfileName(clean);
       await refreshMembers();
+      await refreshUser();
       setName(clean);
       setMessage({ tone: "ok", text: "Имя сохранено" });
     } catch (err) {

@@ -12,9 +12,9 @@ import {
 } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import * as api from "@/lib/api";
+import { isApiConfigured } from "@/lib/apiClient";
 import { MAX_TAG_NAME } from "@/lib/constants";
 import { translateError } from "@/lib/errors";
-import { supabase } from "@/lib/supabase";
 import type { Category, Family, FamilyRole, Member, Tag } from "@/lib/types";
 
 type FamilyContextValue = {
@@ -57,68 +57,64 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
     setRole(nextRole);
   }, []);
 
-  const loadAll = useCallback(
-    async (uid: string) => {
-      const seq = ++requestRef.current;
+  const loadAll = useCallback(async () => {
+    const seq = ++requestRef.current;
 
-      // Даём эффекту возможность отмениться, если пользователь успел выйти
-      // или переключиться, прежде чем запускать загрузку.
-      await Promise.resolve();
+    // Даём эффекту возможность отмениться, если пользователь успел выйти
+    // или переключиться, прежде чем запускать загрузку.
+    await Promise.resolve();
+    if (seq !== requestRef.current) {
+      return;
+    }
+
+    if (!isApiConfigured) {
+      setLoading(false);
+      setError("Подключение к API не настроено: проверьте NEXT_PUBLIC_API_URL.");
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      const membership = await api.loadMembership();
+
       if (seq !== requestRef.current) {
         return;
       }
 
-      if (!supabase) {
+      if (!membership) {
+        applyFamily(null, null);
+        setMembers([]);
+        setCategories([]);
+        setTags([]);
         setLoading(false);
-        setError("Подключение к Supabase не настроено: проверьте .env.local.");
         return;
       }
 
-      setLoading(true);
-      setError(null);
+      const [membersData, categoriesData, tagsData] = await Promise.all([
+        api.fetchMembers(),
+        api.fetchCategories(),
+        api.fetchTags(),
+      ]);
 
-      try {
-        await api.ensureProfile();
-        const membership = await api.loadMembership(uid);
-
-        if (seq !== requestRef.current) {
-          return;
-        }
-
-        if (!membership) {
-          applyFamily(null, null);
-          setMembers([]);
-          setCategories([]);
-          setTags([]);
-          setLoading(false);
-          return;
-        }
-
-        const [membersData, categoriesData, tagsData] = await Promise.all([
-          api.fetchMembers(membership.family.id),
-          api.fetchCategories(membership.family.id),
-          api.fetchTags(membership.family.id),
-        ]);
-
-        if (seq !== requestRef.current) {
-          return;
-        }
-
-        applyFamily(membership.family, membership.role);
-        setMembers(membersData);
-        setCategories(categoriesData);
-        setTags(tagsData);
-        setLoading(false);
-      } catch (err) {
-        if (seq !== requestRef.current) {
-          return;
-        }
-        setError(translateError(err, "Не удалось загрузить данные семьи. Попробуйте ещё раз."));
-        setLoading(false);
+      if (seq !== requestRef.current) {
+        return;
       }
-    },
-    [applyFamily],
-  );
+
+      applyFamily(membership.family, membership.role);
+      setMembers(membersData);
+      setCategories(categoriesData);
+      setTags(tagsData);
+      setLoading(false);
+    } catch (err) {
+      if (seq !== requestRef.current) {
+        return;
+      }
+      setError(translateError(err, "Не удалось загрузить данные семьи. Попробуйте ещё раз."));
+      setLoading(false);
+    }
+  }, [applyFamily]);
 
   useEffect(() => {
     if (authLoading) {
@@ -149,11 +145,10 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
       };
     }
 
-    const uid = userId;
     async function start() {
       await Promise.resolve();
       if (!cancelled) {
-        await loadAll(uid);
+        await loadAll();
       }
     }
     void start();
@@ -165,7 +160,7 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
 
   const refreshFamily = useCallback(async () => {
     if (userId) {
-      await loadAll(userId);
+      await loadAll();
     }
   }, [userId, loadAll]);
 
@@ -174,7 +169,7 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
     if (!familyId) {
       return;
     }
-    const data = await api.fetchMembers(familyId);
+    const data = await api.fetchMembers();
     if (familyIdRef.current === familyId) {
       setMembers(data);
     }
@@ -185,7 +180,7 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
     if (!familyId) {
       return;
     }
-    const data = await api.fetchCategories(familyId);
+    const data = await api.fetchCategories();
     if (familyIdRef.current === familyId) {
       setCategories(data);
     }
@@ -196,7 +191,7 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
     if (!familyId) {
       return;
     }
-    const data = await api.fetchTags(familyId);
+    const data = await api.fetchTags();
     if (familyIdRef.current === familyId) {
       setTags(data);
     }
@@ -225,13 +220,13 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        const created = await api.insertTag(familyId, name);
+        const created = await api.insertTag(name);
         setTags((prev) => api.sortByName([...prev.filter((tag) => tag.id !== created.id), created]));
         return created;
       } catch (err) {
         // Тег мог быть только что создан в другом окне — пробуем найти его.
         try {
-          const fresh = await api.fetchTags(familyId);
+          const fresh = await api.fetchTags();
           const found = fresh.find((tag) => tag.name.toLowerCase() === name.toLowerCase());
           if (found) {
             if (familyIdRef.current === familyId) {

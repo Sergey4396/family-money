@@ -37,9 +37,7 @@ export default function TagsCard() {
     return null;
   }
 
-  const familyId = family.id;
-
-  async function handleAdd(event: FormEvent<HTMLFormElement>) {
+    async function handleAdd(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (addBusy) {
       return;
@@ -61,7 +59,7 @@ export default function TagsCard() {
     setAddBusy(true);
     setAddError(null);
     try {
-      await insertTag(familyId, name);
+      await insertTag(name);
       await refreshTags();
       setNewName("");
     } catch (err) {

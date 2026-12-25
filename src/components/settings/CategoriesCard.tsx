@@ -40,9 +40,7 @@ export default function CategoriesCard() {
     return null;
   }
 
-  const familyId = family.id;
-
-  async function handleAdd(event: FormEvent<HTMLFormElement>) {
+    async function handleAdd(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (addBusy) {
       return;
@@ -64,7 +62,7 @@ export default function CategoriesCard() {
     setAddBusy(true);
     setAddError(null);
     try {
-      await insertCategory(familyId, name, newColor);
+      await insertCategory(name, newColor);
       await refreshCategories();
       setNewName("");
       const index = CATEGORY_COLORS.indexOf(newColor);

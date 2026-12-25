@@ -194,7 +194,7 @@ export default function ExpenseFormDialog({
       if (expense) {
         await updateExpense(expense.id, input);
       } else {
-        await createExpense(family.id, input);
+        await createExpense(input);
       }
       try {
         window.localStorage.setItem(`${LAST_CATEGORY_KEY}:${family.id}`, categoryId);

@@ -77,9 +77,9 @@ function FullScreenSpinner({ text }: { text: string }) {
 function LoadErrorScreen({ message, onRetry }: { message: string; onRetry: () => void }) {
   const { signOut } = useAuth();
   const showSetupHint =
-    message.toLowerCase().includes("does not exist") ||
-    message.includes("миграц") ||
-    message.includes("настроен");
+    message.includes("API") ||
+    message.includes("настроен") ||
+    message.includes("сервер");
 
   return (
     <div className="flex min-h-dvh items-center justify-center px-4 py-10">
@@ -93,8 +93,8 @@ function LoadErrorScreen({ message, onRetry }: { message: string; onRetry: () =>
         <p className="mt-2 text-sm leading-relaxed text-foreground/60">{message}</p>
         {showSetupHint && (
           <p className="mt-3 rounded-lg border border-foreground/10 bg-foreground/[0.02] px-3 py-2 text-xs leading-relaxed text-foreground/50">
-            Если приложение запущено впервые, примените SQL-миграцию из папки{" "}
-            <code className="font-mono">supabase/migrations</code> к проекту Supabase.
+            Проверьте, что рядом с сайтом работает API семейного бюджета и что в
+            настройках сборки указан <code className="font-mono">NEXT_PUBLIC_API_URL</code>.
           </p>
         )}
         <div className="mt-5 flex flex-col-reverse justify-center gap-2 sm:flex-row">

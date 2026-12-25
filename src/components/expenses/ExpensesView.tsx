@@ -80,7 +80,7 @@ export default function ExpensesView() {
       setLoadError(null);
       try {
         const { start, end } = monthRange(month);
-        const data = await fetchExpenses(familyId, start, end);
+        const data = await fetchExpenses(start, end);
         if (cancelled) {
           return;
         }
