@@ -28,6 +28,10 @@ export async function updateProfileName(name: string): Promise<void> {
   });
 }
 
+export async function deleteAccount(): Promise<void> {
+  await apiRequest("/api/auth/account", { method: "DELETE" });
+}
+
 export async function loadMembership(): Promise<{
   family: Family;
   role: FamilyRole;

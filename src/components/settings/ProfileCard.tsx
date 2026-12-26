@@ -3,11 +3,13 @@
 import { useState, type FormEvent } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { useFamily } from "@/components/FamilyProvider";
-import { LogOutIcon, UserIcon } from "@/components/icons";
-import { updateProfileName } from "@/lib/api";
+import { LogOutIcon, TrashIcon, UserIcon } from "@/components/icons";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { deleteAccount, updateProfileName } from "@/lib/api";
 import { translateError } from "@/lib/errors";
 import {
   cardClass,
+  dangerButtonClass,
   errorBoxClass,
   inputClass,
   primaryButtonClass,
@@ -17,7 +19,7 @@ import {
 
 export default function ProfileCard() {
   const { user, signOut, refreshUser } = useAuth();
-  const { members, refreshMembers } = useFamily();
+  const { members, refreshMembers, role } = useFamily();
 
   const myMember = members.find((member) => member.userId === user?.id);
   const currentName = myMember?.displayName ?? user?.email ?? "";
@@ -27,6 +29,37 @@ export default function ProfileCard() {
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(
     null,
   );
+
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const otherMembers = members.filter((member) => member.userId !== user?.id);
+  let deleteDescription =
+    "Аккаунт, email и имя будут удалены без возможности восстановления. Вы потеряете доступ к бюджету семьи, а расходы, которые вы добавляли, останутся в журнале семьи.";
+  if (role === "owner" && otherMembers.length === 0) {
+    deleteDescription =
+      "Вы единственный участник семьи. Вместе с аккаунтом будут удалены семья, все расходы, категории и теги. Это действие нельзя отменить.";
+  } else if (role === "owner") {
+    deleteDescription = `Вы организатор семьи. Организатором станет ${otherMembers[0]?.displayName ?? "следующий участник"}. Аккаунт, email и имя будут удалены без возможности восстановления, а расходы останутся в семье.`;
+  }
+
+  async function handleDeleteAccount() {
+    if (deleteBusy) {
+      return;
+    }
+    setDeleteBusy(true);
+    setDeleteError(null);
+    try {
+      await deleteAccount();
+      setDeleteOpen(false);
+      setDeleteBusy(false);
+      await signOut();
+    } catch (err) {
+      setDeleteError(translateError(err, "Не удалось удалить аккаунт"));
+      setDeleteBusy(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -120,6 +153,45 @@ export default function ProfileCard() {
           </button>
         </div>
       </form>
+
+      <div className="mt-5 rounded-xl border border-red-500/20 bg-red-500/[0.04] p-4">
+        <p className="text-sm font-medium text-red-600 dark:text-red-400">
+          Удаление аккаунта
+        </p>
+        <p className="mt-1 text-xs leading-relaxed text-foreground/55">
+          Email, имя и сессии будут удалены без возможности восстановления. Если вы
+          единственный участник семьи, вместе с аккаунтом удалятся все расходы,
+          категории и теги.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setDeleteError(null);
+            setDeleteOpen(true);
+          }}
+          className={`${dangerButtonClass} mt-3 px-3.5 py-2 text-xs`}
+        >
+          <TrashIcon className="h-4 w-4" />
+          Удалить аккаунт
+        </button>
+      </div>
+
+      {deleteOpen && (
+        <ConfirmDialog
+          title="Удалить аккаунт?"
+          description={deleteDescription}
+          confirmLabel="Удалить аккаунт"
+          busy={deleteBusy}
+          error={deleteError}
+          onCancel={() => {
+            if (!deleteBusy) {
+              setDeleteOpen(false);
+              setDeleteError(null);
+            }
+          }}
+          onConfirm={() => void handleDeleteAccount()}
+        />
+      )}
     </section>
   );
 }

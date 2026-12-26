@@ -50,3 +50,77 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     opacity: 0.6;
   }
 }
+
+/* Правовые документы: политика конфиденциальности и условия использования. */
+.legal-doc {
+  color: color-mix(in srgb, var(--foreground) 78%, transparent);
+  font-size: 0.925rem;
+  line-height: 1.7;
+}
+
+.legal-doc section + section {
+  margin-top: 3rem;
+  padding-top: 2.25rem;
+  border-top: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+.legal-doc h2 {
+  margin-top: 1.9rem;
+  margin-bottom: 0.5rem;
+  color: var(--foreground);
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.legal-doc h3 {
+  margin-top: 1.5rem;
+  margin-bottom: 0.35rem;
+  color: var(--foreground);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.legal-doc .legal-section > h2:first-child,
+.legal-doc .legal-section > h3:first-child {
+  margin-top: 0;
+}
+
+.legal-doc p + p,
+.legal-doc p + ul,
+.legal-doc ul + p,
+.legal-doc ul + h2,
+.legal-doc p + h2 {
+  margin-top: 0.75rem;
+}
+
+.legal-doc ul {
+  margin: 0.75rem 0 0;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.legal-doc li {
+  margin-top: 0.35rem;
+  padding-left: 0.15rem;
+}
+
+.legal-doc li::marker {
+  color: color-mix(in srgb, var(--foreground) 35%, transparent);
+}
+
+.legal-doc strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.legal-doc a {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--foreground) 35%, transparent);
+  text-underline-offset: 3px;
+}
+
+.legal-doc a:hover {
+  text-decoration-color: var(--foreground);
+}

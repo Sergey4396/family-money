@@ -218,9 +218,16 @@ export default function Landing() {
       </main>
 
       <footer className="border-t border-foreground/10">
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-1 px-4 py-5 text-xs text-foreground/45 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <span>Семейный бюджет</span>
-          <span>Данные хранятся на вашем сервере Timeweb Cloud</span>
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-2 px-4 py-5 text-xs text-foreground/45 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <span>Семейный бюджет · данные на сервере Timeweb Cloud</span>
+          <span className="flex flex-wrap gap-x-4 gap-y-1">
+            <a href="/privacy/" className="transition-colors hover:text-foreground">
+              Политика конфиденциальности
+            </a>
+            <a href="/terms/" className="transition-colors hover:text-foreground">
+              Условия использования
+            </a>
+          </span>
         </div>
       </footer>
 

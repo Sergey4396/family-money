@@ -2,6 +2,7 @@
 
 import CategoriesCard from "@/components/settings/CategoriesCard";
 import FamilyCard from "@/components/settings/FamilyCard";
+import LegalCard from "@/components/settings/LegalCard";
 import ProfileCard from "@/components/settings/ProfileCard";
 import TagsCard from "@/components/settings/TagsCard";
 
@@ -23,6 +24,8 @@ export default function SettingsView() {
       </div>
 
       <ProfileCard />
+
+      <LegalCard />
     </div>
   );
 }

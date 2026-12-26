@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import type { NextFunction, Request, Response } from "express";
 import { config } from "./config";
-import { pool } from "./db";
+import { pool, withTransaction } from "./db";
 import { HttpError } from "./http";
 
 export type PublicUser = {
@@ -230,6 +230,68 @@ export async function logoutRequest(req: Request): Promise<void> {
     return;
   }
   await pool.query("delete from sessions where token_hash = $1", [hashToken(token)]);
+}
+
+/**
+ * Удаляет аккаунт пользователя по его запросу.
+ * - Организатор семьи с другими участниками передаёт права следующему
+ *   участнику (по дате вступления).
+ * - Если пользователь — последний участник семьи, семья и все её данные
+ *   (расходы, категории, теги) удаляются.
+ * - В семье с другими участниками расходы пользователя остаются, но
+ *   обезличиваются: user_id/created_by обнуляются внешними ключами.
+ */
+export async function deleteAccount(req: Request): Promise<void> {
+  const user = currentUser(req);
+
+  await withTransaction(async (client) => {
+    const membershipResult = await client.query<{ family_id: string; role: string }>(
+      "select family_id, role from members where user_id = $1 for update",
+      [user.id],
+    );
+    const membership = membershipResult.rows[0];
+
+    if (membership) {
+      // Блокируем семью, чтобы организатор не сменился параллельно.
+      await client.query("select id from families where id = $1 for update", [
+        membership.family_id,
+      ]);
+
+      if (membership.role === "owner") {
+        const next = await client.query<{ user_id: string }>(
+          `select user_id
+           from members
+           where family_id = $1 and user_id <> $2
+           order by joined_at asc, user_id asc
+           limit 1`,
+          [membership.family_id, user.id],
+        );
+        const nextUserId = next.rows[0]?.user_id;
+
+        if (nextUserId) {
+          await client.query(
+            "update members set role = 'owner' where family_id = $1 and user_id = $2",
+            [membership.family_id, nextUserId],
+          );
+          await client.query(
+            "update families set owner_id = $2 where id = $1",
+            [membership.family_id, nextUserId],
+          );
+        } else {
+          await client.query("delete from families where id = $1", [membership.family_id]);
+        }
+      }
+
+      // Если семья удалена выше, строка участия уже исчезла каскадом.
+      await client.query(
+        "delete from members where family_id = $1 and user_id = $2",
+        [membership.family_id, user.id],
+      );
+    }
+
+    await client.query("delete from sessions where user_id = $1", [user.id]);
+    await client.query("delete from users where id = $1", [user.id]);
+  });
 }
 
 export async function updateDisplayName(req: Request, body: unknown): Promise<PublicUser> {

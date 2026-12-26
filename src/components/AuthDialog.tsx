@@ -186,6 +186,18 @@ export default function AuthDialog({ initialMode, onClose }: AuthDialogProps) {
           >
             {submitting ? "Минутку…" : isSignUp ? "Зарегистрироваться" : "Войти"}
           </button>
+
+          <p className="text-center text-xs leading-relaxed text-foreground/45">
+            {isSignUp ? "Создавая аккаунт, вы принимаете " : "Продолжая, вы принимаете "}
+            <a href="/terms/" className="underline underline-offset-2 hover:text-foreground">
+              Условия использования
+            </a>{" "}
+            и{" "}
+            <a href="/privacy/" className="underline underline-offset-2 hover:text-foreground">
+              Политику конфиденциальности
+            </a>
+            .
+          </p>
         </form>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   currentUser,
+  deleteAccount,
   loginUser,
   logoutRequest,
   registerUser,
@@ -49,6 +50,15 @@ router.patch(
   handle(async (req, res) => {
     const user = await updateDisplayName(req, req.body);
     res.json({ user });
+  }),
+);
+
+router.delete(
+  "/account",
+  requireAuth,
+  handle(async (req, res) => {
+    await deleteAccount(req);
+    res.status(204).end();
   }),
 );
 
