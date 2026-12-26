@@ -4,12 +4,14 @@ import { useState, type FormEvent } from "react";
 import Brand from "@/components/Brand";
 import { useAuth } from "@/components/AuthProvider";
 import { useFamily } from "@/components/FamilyProvider";
-import { HomeIcon, LogOutIcon, UsersIcon } from "@/components/icons";
-import { createFamily, joinFamily } from "@/lib/api";
+import { HomeIcon, LogOutIcon, TrashIcon, UsersIcon } from "@/components/icons";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { createFamily, deleteAccount, joinFamily } from "@/lib/api";
 import { MAX_FAMILY_NAME } from "@/lib/constants";
 import { translateError } from "@/lib/errors";
 import {
   cardClass,
+  dangerButtonClass,
   errorBoxClass,
   inputClass,
   primaryButtonClass,
@@ -24,6 +26,27 @@ export default function Onboarding() {
   const [busy, setBusy] = useState<"create" | "join" | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
+
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  async function handleDeleteAccount() {
+    if (deleteBusy) {
+      return;
+    }
+    setDeleteBusy(true);
+    setDeleteError(null);
+    try {
+      await deleteAccount();
+      setDeleteOpen(false);
+      setDeleteBusy(false);
+      await signOut();
+    } catch (err) {
+      setDeleteError(translateError(err, "Не удалось удалить аккаунт"));
+      setDeleteBusy(false);
+    }
+  }
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -198,8 +221,38 @@ export default function Onboarding() {
           <p className="mt-6 text-center text-xs text-foreground/45">
             Вы вошли как {user?.email}
           </p>
+          <div className="mt-3 flex justify-center">
+            <button
+              type="button"
+              onClick={() => {
+                setDeleteError(null);
+                setDeleteOpen(true);
+              }}
+              className={`${dangerButtonClass} px-3.5 py-2 text-xs`}
+            >
+              <TrashIcon className="h-4 w-4" />
+              Удалить аккаунт
+            </button>
+          </div>
         </div>
       </main>
+
+      {deleteOpen && (
+        <ConfirmDialog
+          title="Удалить аккаунт?"
+          description="Аккаунт, email и имя будут удалены без возможности восстановления. Вы ещё не состоите в семье, поэтому другие данные не затрагиваются."
+          confirmLabel="Удалить аккаунт"
+          busy={deleteBusy}
+          error={deleteError}
+          onCancel={() => {
+            if (!deleteBusy) {
+              setDeleteOpen(false);
+              setDeleteError(null);
+            }
+          }}
+          onConfirm={() => void handleDeleteAccount()}
+        />
+      )}
     </div>
   );
 }
