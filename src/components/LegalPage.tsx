@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import Brand from "@/components/Brand";
+import ThemeToggle from "@/components/ThemeToggle";
 
 type LegalPageProps = {
   title: string;
@@ -16,12 +17,15 @@ export default function LegalPage({ title, updated, children }: LegalPageProps) 
           <Link href="/" className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-foreground/20">
             <Brand />
           </Link>
-          <Link
-            href="/"
-            className="text-sm font-medium text-foreground/55 transition-colors hover:text-foreground"
-          >
-            ← На главную
-          </Link>
+          <div className="flex items-center gap-1.5">
+            <ThemeToggle />
+            <Link
+              href="/"
+              className="text-sm font-medium text-foreground/55 transition-colors hover:text-foreground"
+            >
+              ← На главную
+            </Link>
+          </div>
         </div>
       </header>
 

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import AuthDialog, { type AuthMode } from "@/components/AuthDialog";
 import Brand from "@/components/Brand";
+import ThemeToggle from "@/components/ThemeToggle";
 import {
   ArrowDownRightIcon,
   ChartIcon,
@@ -57,6 +58,7 @@ export default function Landing() {
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5">
         <Brand />
         <div className="flex items-center gap-1.5 sm:gap-2">
+          <ThemeToggle />
           <button
             type="button"
             onClick={() => setDialogMode("signin")}

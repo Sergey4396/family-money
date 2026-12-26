@@ -5,6 +5,7 @@ import Brand from "@/components/Brand";
 import { useAuth } from "@/components/AuthProvider";
 import { useFamily } from "@/components/FamilyProvider";
 import { HomeIcon, LogOutIcon, TrashIcon, UsersIcon } from "@/components/icons";
+import ThemeToggle from "@/components/ThemeToggle";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { createFamily, deleteAccount, joinFamily } from "@/lib/api";
 import { MAX_FAMILY_NAME } from "@/lib/constants";
@@ -95,14 +96,17 @@ export default function Onboarding() {
     <div className="flex min-h-dvh flex-col">
       <header className="mx-auto flex w-full max-w-4xl items-center justify-between px-4 py-4 sm:px-6 sm:py-5">
         <Brand />
-        <button
-          type="button"
-          onClick={() => void signOut()}
-          className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm text-foreground/60 transition-colors hover:bg-foreground/5 hover:text-foreground"
-        >
-          <LogOutIcon className="h-4 w-4" />
-          Выйти
-        </button>
+        <div className="flex items-center gap-1.5">
+          <ThemeToggle />
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm text-foreground/60 transition-colors hover:bg-foreground/5 hover:text-foreground"
+          >
+            <LogOutIcon className="h-4 w-4" />
+            Выйти
+          </button>
+        </div>
       </header>
 
       <main className="flex flex-1 items-center px-4 py-6 sm:px-6 sm:py-10">

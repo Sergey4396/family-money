@@ -6,6 +6,7 @@ import { useFamily } from "@/components/FamilyProvider";
 import BrandMark from "@/components/BrandMark";
 import Landing from "@/components/Landing";
 import Onboarding from "@/components/Onboarding";
+import ThemeToggle from "@/components/ThemeToggle";
 import ExpensesView from "@/components/expenses/ExpensesView";
 import AnalyticsView from "@/components/analytics/AnalyticsView";
 import ImportView from "@/components/import/ImportView";
@@ -165,6 +166,7 @@ function Workspace({ view }: { view: ViewKey }) {
           </nav>
 
           <div className="flex items-center gap-1.5">
+            <ThemeToggle />
             <Link
               href="/settings/"
               aria-label="Профиль и настройки"

@@ -1,5 +1,6 @@
 "use client";
 
+import AppearanceCard from "@/components/settings/AppearanceCard";
 import CategoriesCard from "@/components/settings/CategoriesCard";
 import FamilyCard from "@/components/settings/FamilyCard";
 import LegalCard from "@/components/settings/LegalCard";
@@ -24,6 +25,8 @@ export default function SettingsView() {
       </div>
 
       <ProfileCard />
+
+      <AppearanceCard />
 
       <LegalCard />
     </div>

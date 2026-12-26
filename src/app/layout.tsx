@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Inter } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
 import { FamilyProvider } from "@/components/FamilyProvider";
+import { ThemeProvider } from "@/components/ThemeProvider";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const inter = Inter({
@@ -31,11 +33,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="ru"
       className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col">
-        <AuthProvider>
-          <FamilyProvider>{children}</FamilyProvider>
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <FamilyProvider>{children}</FamilyProvider>
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
