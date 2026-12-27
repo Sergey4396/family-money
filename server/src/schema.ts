@@ -94,8 +94,33 @@ create table if not exists expense_tags (
 );
 
 create index if not exists expense_tags_tag_idx on expense_tags (tag_id);
+
+-- Премиум/VIP-доступ, который ведётся на нашем сервере (независимо от Apple IAP).
+create table if not exists premium_users (
+  user_id uuid primary key references users (id) on delete cascade,
+  is_active boolean not null default true,
+  source text not null default 'manual'
+    check (source in ('manual', 'promo', 'ios', 'android', 'web')),
+  expires_at timestamptz,
+  note text not null default '' check (char_length(note) <= 200),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
 `;
+
+const SEED_PREMIUM_EMAILS = ["s.s.r@mail.ru"];
 
 export async function ensureSchema(): Promise<void> {
   await pool.query(SCHEMA_SQL);
+  // Аккаунты, которые сразу получают VIP-доступ на нашем сервере.
+  for (const email of SEED_PREMIUM_EMAILS) {
+    await pool.query(
+      `insert into premium_users (user_id, is_active, source, expires_at, note)
+       select id, true, 'manual', null, 'seed VIP'
+       from users
+       where lower(email) = lower($1)
+       on conflict (user_id) do nothing`,
+      [email],
+    );
+  }
 }

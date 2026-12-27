@@ -98,7 +98,14 @@ export default function ProfileCard() {
           <UserIcon className="h-5 w-5" />
         </span>
         <div>
-          <h2 className="text-base font-semibold tracking-tight">Профиль</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-base font-semibold tracking-tight">Профиль</h2>
+            {user?.isPremium && (
+              <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                VIP · Премиум
+              </span>
+            )}
+          </div>
           <p className="mt-0.5 text-sm text-foreground/55">
             Имя видят остальные участники семьи, email — только вы
           </p>

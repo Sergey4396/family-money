@@ -9,6 +9,8 @@ export type PublicUser = {
   id: string;
   email: string;
   displayName: string;
+  isPremium: boolean;
+  premiumUntil: string | null;
 };
 
 declare global {
@@ -25,6 +27,8 @@ type UserRow = {
   id: string;
   email: string;
   display_name: string;
+  is_premium?: boolean;
+  premium_until?: Date | string | null;
 };
 
 type LoginRow = UserRow & {
@@ -32,7 +36,16 @@ type LoginRow = UserRow & {
 };
 
 function mapUser(row: UserRow): PublicUser {
-  return { id: row.id, email: row.email, displayName: row.display_name };
+  const active = Boolean(row.is_premium);
+  const until =
+    active && row.premium_until ? new Date(row.premium_until).toISOString() : null;
+  return {
+    id: row.id,
+    email: row.email,
+    displayName: row.display_name,
+    isPremium: active,
+    premiumUntil: until,
+  };
 }
 
 function hashToken(token: string): string {
@@ -153,7 +166,13 @@ export async function loginUser(
   }
 
   const result = await pool.query<LoginRow>(
-    "select id, email, display_name, password_hash from users where lower(email) = $1",
+    `select u.id, u.email, u.display_name, u.password_hash,
+            (p.user_id is not null and p.is_active
+              and (p.expires_at is null or p.expires_at > now())) as is_premium,
+            p.expires_at as premium_until
+     from users u
+     left join premium_users p on p.user_id = u.id
+     where lower(u.email) = $1`,
     [email],
   );
   const row = result.rows[0];
@@ -177,9 +196,14 @@ export async function authenticateRequest(req: Request): Promise<PublicUser | nu
   }
   const tokenHash = hashToken(token);
   const result = await pool.query<UserRow & { expires_at: Date }>(
-    `select u.id, u.email, u.display_name, s.expires_at
+    `select u.id, u.email, u.display_name,
+            (p.user_id is not null and p.is_active
+              and (p.expires_at is null or p.expires_at > now())) as is_premium,
+            p.expires_at as premium_until,
+            s.expires_at
      from sessions s
      join users u on u.id = s.user_id
+     left join premium_users p on p.user_id = u.id
      where s.token_hash = $1`,
     [tokenHash],
   );
@@ -306,5 +330,28 @@ export async function updateDisplayName(req: Request, body: unknown): Promise<Pu
      returning id, email, display_name`,
     [user.id, displayName],
   );
-  return mapUser(updated.rows[0]);
+  return mapUser({
+    ...updated.rows[0],
+    is_premium: user.isPremium,
+    premium_until: user.premiumUntil,
+  });
+}
+
+/** Защита будущих премиум-методов API: доступ только при активном VIP. */
+export function requirePremium(req: Request, _res: Response, next: NextFunction): void {
+  if (!req.user) {
+    next(new HttpError(401, "unauthorized", "Сессия истекла. Войдите в аккаунт заново."));
+    return;
+  }
+  if (!req.user.isPremium) {
+    next(
+      new HttpError(
+        403,
+        "premium_required",
+        "Эта функция доступна в Премиуме.",
+      ),
+    );
+    return;
+  }
+  next();
 }
