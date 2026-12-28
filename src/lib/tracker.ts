@@ -1,6 +1,6 @@
 "use client";
 
-import { apiRequest } from "@/lib/apiClient";
+import { apiRequest, setApiErrorHandler } from "@/lib/apiClient";
 
 const INSTALL_KEY = "family-money:analytics-install:v1";
 const SESSION_KEY = "family-money:analytics-session:v1";
@@ -68,3 +68,23 @@ export function trackEvent(
     // ignore
   }
 }
+
+function endpointGroup(path: string): string {
+  if (path.startsWith("/api/auth")) return "auth";
+  if (path.startsWith("/api/family")) return "family";
+  if (path.startsWith("/api/categories")) return "categories";
+  if (path.startsWith("/api/tags")) return "tags";
+  if (path.startsWith("/api/expenses")) return "expenses";
+  return "other";
+}
+
+setApiErrorHandler((path, error) => {
+  trackEvent("api_error", {
+    properties: {
+      endpoint: endpointGroup(path),
+      status: error.status,
+      code: error.code,
+      network: error.status === 0,
+    },
+  });
+});

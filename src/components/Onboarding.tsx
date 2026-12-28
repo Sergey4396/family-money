@@ -8,8 +8,10 @@ import { HomeIcon, LogOutIcon, TrashIcon, UsersIcon } from "@/components/icons";
 import ThemeToggle from "@/components/ThemeToggle";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { createFamily, deleteAccount, joinFamily } from "@/lib/api";
+import { ApiError } from "@/lib/apiClient";
 import { MAX_FAMILY_NAME } from "@/lib/constants";
 import { translateError } from "@/lib/errors";
+import { trackEvent } from "@/lib/tracker";
 import {
   cardClass,
   dangerButtonClass,
@@ -64,10 +66,15 @@ export default function Onboarding() {
     }
 
     setBusy("create");
+    trackEvent("family_create_started", { screen: "onboarding" });
     try {
       await createFamily(name);
       await refreshFamily();
     } catch (err) {
+      trackEvent("family_create_failed", {
+        screen: "onboarding",
+        properties: { code: err instanceof ApiError ? err.code : "unknown" },
+      });
       setCreateError(translateError(err, "Не удалось создать семью"));
       setBusy(null);
     }
@@ -83,10 +90,15 @@ export default function Onboarding() {
     }
 
     setBusy("join");
+    trackEvent("family_join_started", { screen: "onboarding" });
     try {
       await joinFamily(code);
       await refreshFamily();
     } catch (err) {
+      trackEvent("family_join_failed", {
+        screen: "onboarding",
+        properties: { code: err instanceof ApiError ? err.code : "unknown" },
+      });
       setJoinError(translateError(err, "Не удалось присоединиться к семье"));
       setBusy(null);
     }

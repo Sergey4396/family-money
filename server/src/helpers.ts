@@ -393,10 +393,9 @@ export async function getFamilyForUser(
   const premiumResult = await pool.query(
     `select 1
      from members m
-     join premium_users p on p.user_id = m.user_id
+     join user_effective_premium p on p.user_id = m.user_id
      where m.family_id = $1
-       and p.is_active
-       and (p.expires_at is null or p.expires_at > now())
+       and p.is_premium
      limit 1`,
     [row.id],
   );
@@ -433,10 +432,9 @@ export async function getFamilyLimitState(
   const premium = await client.query(
     `select 1
      from members m
-     join premium_users p on p.user_id = m.user_id
+     join user_effective_premium p on p.user_id = m.user_id
      where m.family_id = $1
-       and p.is_active
-       and (p.expires_at is null or p.expires_at > now())
+       and p.is_premium
      limit 1`,
     [familyId],
   );

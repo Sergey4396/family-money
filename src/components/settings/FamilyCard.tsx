@@ -13,6 +13,7 @@ import {
 } from "@/components/icons";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import PremiumOfferDialog from "@/components/PremiumOfferDialog";
+import { trackEvent } from "@/lib/tracker";
 import {
   leaveFamily,
   regenerateInviteCode,
@@ -83,6 +84,7 @@ export default function FamilyCard() {
     setCopyError(null);
     try {
       await navigator.clipboard.writeText(family.inviteCode);
+      trackEvent("invite_code_copied", { screen: "settings" });
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import { useFamily } from "@/components/FamilyProvider";
@@ -41,22 +41,38 @@ export default function AppShell({ view }: { view: ViewKey }) {
   const { user, loading: authLoading } = useAuth();
   const { family, loading: familyLoading, error, refreshFamily } = useFamily();
 
+  const prevScreenRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    trackEvent("app_open", { properties: { platform: "web" } });
+    function handleVisibility() {
+      trackEvent(document.visibilityState === "hidden" ? "app_background" : "app_resume");
+    }
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, []);
+
   useEffect(() => {
     if (authLoading) {
       return;
     }
+    let screen: string | null = null;
     if (!user) {
-      trackEvent("app_open", { properties: { platform: "web" } });
-      trackEvent("screen_view", { screen: "welcome" });
+      screen = "welcome";
+    } else if (!familyLoading && !family) {
+      screen = "onboarding";
+    } else if (family) {
+      screen = view;
+    }
+    if (!screen) {
       return;
     }
-    if (!familyLoading && !family) {
-      trackEvent("screen_view", { screen: "onboarding" });
-      return;
-    }
-    if (family) {
-      trackEvent("screen_view", { screen: view });
-    }
+    const previous = prevScreenRef.current;
+    trackEvent("screen_view", {
+      screen,
+      properties: previous && previous !== screen ? { from_screen: previous } : {},
+    });
+    prevScreenRef.current = screen;
   }, [authLoading, user, familyLoading, family, view]);
 
   if (authLoading) {

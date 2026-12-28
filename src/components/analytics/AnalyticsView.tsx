@@ -21,6 +21,7 @@ import {
 } from "@/lib/dates";
 import { translateError } from "@/lib/errors";
 import { formatCount, formatMoney } from "@/lib/format";
+import { trackEvent } from "@/lib/tracker";
 import {
   cardClass,
   primaryButtonClass,
@@ -134,7 +135,16 @@ export default function AnalyticsView() {
     <div className="flex flex-col gap-5">
       <section className={`${cardClass} p-5 sm:p-6`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <MonthSwitcher month={month} onChange={setMonth} />
+          <MonthSwitcher
+            month={month}
+            onChange={(next) => {
+              trackEvent("month_changed", {
+                screen: "analytics",
+                properties: { direction: next < month ? "prev" : "next" },
+              });
+              setMonth(next);
+            }}
+          />
         </div>
 
         <div className="mt-5">

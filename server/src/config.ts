@@ -21,4 +21,5 @@ export const config = {
     : DEFAULT_CORS_ORIGINS,
   sessionTtlDays: Number(process.env.SESSION_TTL_DAYS ?? 90),
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS ?? 10),
+  internalApiKey: process.env.INTERNAL_API_KEY ?? "",
 };

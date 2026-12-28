@@ -130,24 +130,89 @@ create index if not exists analytics_events_created_idx on analytics_events (cre
 create index if not exists analytics_events_name_idx on analytics_events (event_name);
 create index if not exists analytics_events_user_idx on analytics_events (user_id);
 create index if not exists analytics_events_install_idx on analytics_events (install_id);
+
+-- Единый список VIP по email для всех продуктов (ручное управление из админки).
+create table if not exists vip_emails (
+  email text primary key check (char_length(email) between 3 and 254 and email = lower(email)),
+  is_active boolean not null default true,
+  expires_at timestamptz,
+  source text not null default 'admin'
+    check (source in ('manual', 'promo', 'ios', 'android', 'web', 'admin')),
+  note text not null default '' check (char_length(note) <= 200),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists admin_audit_log (
+  id bigserial primary key,
+  admin_user_id uuid references users (id) on delete set null,
+  action text not null check (char_length(action) between 1 and 64),
+  target_email text,
+  details jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+create index if not exists admin_audit_created_idx on admin_audit_log (created_at desc);
+
+-- Итоговый премиум-статус пользователя: локальный premium_users (IAP/промо)
+-- ИЛИ глобальный VIP по email из vip_emails.
+create or replace view user_effective_premium as
+with prefs as (
+  select
+    u.id as user_id,
+    u.email as email,
+    (p.user_id is not null and p.is_active
+      and (p.expires_at is null or p.expires_at > now())) as p_active,
+    p.expires_at as p_until,
+    (v.email is not null and v.is_active
+      and (v.expires_at is null or v.expires_at > now())) as v_active,
+    v.expires_at as v_until
+  from users u
+  left join premium_users p on p.user_id = u.id
+  left join vip_emails v on v.email = lower(u.email)
+)
+select
+  user_id,
+  email,
+  (coalesce(p_active, false) or coalesce(v_active, false)) as is_premium,
+  case
+    when not (coalesce(p_active, false) or coalesce(v_active, false)) then null
+    when (coalesce(p_active, false) and p_until is null)
+      or (coalesce(v_active, false) and v_until is null) then null
+    when coalesce(p_active, false) and coalesce(v_active, false)
+      then greatest(p_until, v_until)
+    when coalesce(p_active, false) then p_until
+    else v_until
+  end as premium_until
+from prefs;
 `;
 
-const SEED_PREMIUM_EMAILS = ["s.s.r@mail.ru"];
+const SEED_VIP_EMAILS = ["s.s.r@mail.ru"];
 const SEED_ADMIN_EMAILS = ["s.s.r@mail.ru"];
 
 export async function ensureSchema(): Promise<void> {
   await pool.query(SCHEMA_SQL);
-  // Аккаунты, которые сразу получают VIP-доступ на нашем сервере.
-  for (const email of SEED_PREMIUM_EMAILS) {
+
+  // Переносим старые ручные VIP-записи в общий список vip_emails.
+  await pool.query(
+    `insert into vip_emails (email, is_active, expires_at, source, note)
+     select lower(u.email), p.is_active, p.expires_at, 'admin', p.note
+     from premium_users p
+     join users u on u.id = p.user_id
+     where p.source = 'manual'
+     on conflict (email) do nothing`,
+  );
+  await pool.query("delete from premium_users where source = 'manual'");
+
+  // Аккаунты, которые сразу получают глобальный VIP на нашем сервере.
+  for (const email of SEED_VIP_EMAILS) {
     await pool.query(
-      `insert into premium_users (user_id, is_active, source, expires_at, note)
-       select id, true, 'manual', null, 'seed VIP'
-       from users
-       where lower(email) = lower($1)
-       on conflict (user_id) do nothing`,
+      `insert into vip_emails (email, is_active, source, expires_at, note)
+       values (lower($1), true, 'admin', null, 'seed VIP')
+       on conflict (email) do nothing`,
       [email],
     );
   }
+
   // Аккаунты с доступом к админ-панели.
   for (const email of SEED_ADMIN_EMAILS) {
     await pool.query(
@@ -155,4 +220,9 @@ export async function ensureSchema(): Promise<void> {
       [email],
     );
   }
+
+  // Храним события аналитики не дольше года.
+  await pool.query(
+    "delete from analytics_events where created_at < now() - interval '365 days'",
+  );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
 import Modal from "@/components/ui/Modal";
 import { useAuth } from "@/components/AuthProvider";
@@ -72,6 +72,23 @@ export default function ExpenseFormDialog({
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [premiumOpen, setPremiumOpen] = useState(false);
+  const completedRef = useRef(false);
+
+  useEffect(() => {
+    const mode = expense ? "edit" : "new";
+    trackEvent("expense_form_opened", {
+      screen: "expense_form",
+      properties: { mode, source: "manual" },
+    });
+    return () => {
+      if (!completedRef.current) {
+        trackEvent("expense_form_closed_without_save", {
+          screen: "expense_form",
+          properties: { mode, source: "manual" },
+        });
+      }
+    };
+  }, [expense]);
 
   // Для нового расхода подставляем категорию, которой пользователь пользовался
   // в прошлый раз (хранится локально в браузере).
@@ -164,10 +181,12 @@ export default function ExpenseFormDialog({
 
     const amount = parseAmountInput(amountText);
     if (amount === null) {
+      trackEvent("expense_validation_error", { properties: { field: "amount" } });
       setError("Введите сумму больше нуля — например, 1250 или 1250,50");
       return;
     }
     if (!spentAt) {
+      trackEvent("expense_validation_error", { properties: { field: "date" } });
       setError("Укажите дату расхода");
       return;
     }
@@ -176,10 +195,12 @@ export default function ExpenseFormDialog({
       return;
     }
     if (!categoryId || !categories.some((category) => category.id === categoryId)) {
+      trackEvent("expense_validation_error", { properties: { field: "category" } });
       setError("Выберите категорию");
       return;
     }
     if (!userId) {
+      trackEvent("expense_validation_error", { properties: { field: "member" } });
       setError("Выберите, кто потратил");
       return;
     }
@@ -207,7 +228,9 @@ export default function ExpenseFormDialog({
       }
       trackEvent(expense ? "expense_updated" : "expense_added", {
         screen: "expense_form",
+        properties: { source: "manual" },
       });
+      completedRef.current = true;
       void refreshFamily();
       onSaved(spentAt);
       onClose();
@@ -233,6 +256,7 @@ export default function ExpenseFormDialog({
     try {
       await deleteExpense(expense.id);
       trackEvent("expense_deleted", { screen: "expense_form" });
+      completedRef.current = true;
       void refreshFamily();
       onSaved(expense.spentAt);
       onClose();

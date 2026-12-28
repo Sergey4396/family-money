@@ -2,8 +2,9 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { isApiConfigured } from "@/lib/apiClient";
+import { ApiError, isApiConfigured } from "@/lib/apiClient";
 import { translateError } from "@/lib/errors";
+import { trackEvent } from "@/lib/tracker";
 import { errorBoxClass, inputClass, primaryButtonClass } from "@/lib/styles";
 
 export type AuthMode = "signin" | "signup";
@@ -39,7 +40,21 @@ export default function AuthDialog({ initialMode, onClose }: AuthDialogProps) {
     };
   }, [onClose]);
 
+  useEffect(() => {
+    trackEvent("auth_screen_viewed", {
+      screen: "auth",
+      properties: { mode: initialMode === "signup" ? "register" : "login" },
+    });
+  }, [initialMode]);
+
   function switchMode(nextMode: AuthMode) {
+    trackEvent("auth_mode_switched", {
+      screen: "auth",
+      properties: {
+        from: mode === "signup" ? "register" : "login",
+        to: nextMode === "signup" ? "register" : "login",
+      },
+    });
     setMode(nextMode);
     setError(null);
   }
@@ -64,6 +79,13 @@ export default function AuthDialog({ initialMode, onClose }: AuthDialogProps) {
       }
       onClose();
     } catch (err) {
+      trackEvent("auth_failed", {
+        screen: "auth",
+        properties: {
+          mode: mode === "signup" ? "register" : "login",
+          code: err instanceof ApiError ? err.code : "unknown",
+        },
+      });
       setError(
         translateError(err, "Не удалось войти. Проверьте данные и попробуйте ещё раз."),
       );

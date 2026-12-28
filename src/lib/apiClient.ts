@@ -6,6 +6,13 @@ export const isApiConfigured = Boolean(API_URL);
 let authToken: string | null = null;
 let tokenInitialized = false;
 let unauthorizedHandler: (() => void) | null = null;
+let apiErrorHandler: ((path: string, error: ApiError) => void) | null = null;
+
+export function setApiErrorHandler(
+  handler: ((path: string, error: ApiError) => void) | null,
+): void {
+  apiErrorHandler = handler;
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -106,11 +113,15 @@ export async function apiRequest<T>(
     if ((err as { name?: string } | null)?.name === "AbortError") {
       throw err;
     }
-    throw new ApiError(
+    const networkError = new ApiError(
       "Не удалось связаться с сервером. Проверьте подключение к интернету.",
       0,
       "network_error",
     );
+    if (!path.startsWith("/api/analytics")) {
+      apiErrorHandler?.(path, networkError);
+    }
+    throw networkError;
   }
 
   if (response.status === 204) {
@@ -145,7 +156,11 @@ export async function apiRequest<T>(
     ) {
       unauthorizedHandler?.();
     }
-    throw new ApiError(message, response.status, code);
+    const error = new ApiError(message, response.status, code);
+    if (!path.startsWith("/api/analytics")) {
+      apiErrorHandler?.(path, error);
+    }
+    throw error;
   }
 
   return data as T;

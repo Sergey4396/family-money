@@ -231,6 +231,9 @@ export default function AdminAnalytics() {
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">Аналитика поведения</h1>
         </div>
         <div className="flex items-center gap-2">
+          <Link href="/admin/vip/" className={`${secondaryButtonClass} px-3.5 py-2 text-xs`}>
+            VIP
+          </Link>
           <Link href="/" className={`${secondaryButtonClass} px-3.5 py-2 text-xs`}>
             На сайт
           </Link>

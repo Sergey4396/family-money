@@ -18,6 +18,7 @@ import {
 } from "@/lib/dates";
 import { translateError } from "@/lib/errors";
 import { formatCount, formatMoney } from "@/lib/format";
+import { trackEvent } from "@/lib/tracker";
 import {
   cardClass,
   inputClass,
@@ -177,7 +178,16 @@ export default function ExpensesView() {
     <div className="flex flex-col gap-5">
       <section className={`${cardClass} p-5 sm:p-6`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <MonthSwitcher month={month} onChange={setMonth} />
+          <MonthSwitcher
+            month={month}
+            onChange={(next) => {
+              trackEvent("month_changed", {
+                screen: "expenses",
+                properties: { direction: next < month ? "prev" : "next" },
+              });
+              setMonth(next);
+            }}
+          />
           <button
             type="button"
             onClick={() => setDialog({ mode: "create" })}
@@ -211,9 +221,20 @@ export default function ExpensesView() {
               <input
                 type="search"
                 value={filters.query}
-                onChange={(event) =>
-                  setFilters((prev) => ({ ...prev, query: event.target.value }))
-                }
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setFilters((prev) => {
+                    const before = prev.query.trim() !== "";
+                    const after = next.trim() !== "";
+                    if (before !== after) {
+                      trackEvent("expense_filter_used", {
+                        screen: "expenses",
+                        properties: { filter: "search", enabled: after },
+                      });
+                    }
+                    return { ...prev, query: next };
+                  });
+                }}
                 placeholder="Поиск по описанию"
                 aria-label="Поиск по описанию"
                 className={`${inputClass} pl-9`}
@@ -224,9 +245,14 @@ export default function ExpensesView() {
               <select
                 aria-label="Категория"
                 value={filters.categoryId}
-                onChange={(event) =>
-                  setFilters((prev) => ({ ...prev, categoryId: event.target.value }))
-                }
+                onChange={(event) => {
+                  const value = event.target.value;
+                  trackEvent("expense_filter_used", {
+                    screen: "expenses",
+                    properties: { filter: "category", enabled: value !== "all" },
+                  });
+                  setFilters((prev) => ({ ...prev, categoryId: value }));
+                }}
                 className={selectClass}
               >
                 <option value="all">Все категории</option>
@@ -242,9 +268,14 @@ export default function ExpensesView() {
               <select
                 aria-label="Тег"
                 value={filters.tagId}
-                onChange={(event) =>
-                  setFilters((prev) => ({ ...prev, tagId: event.target.value }))
-                }
+                onChange={(event) => {
+                  const value = event.target.value;
+                  trackEvent("expense_filter_used", {
+                    screen: "expenses",
+                    properties: { filter: "tag", enabled: value !== "all" },
+                  });
+                  setFilters((prev) => ({ ...prev, tagId: value }));
+                }}
                 className={selectClass}
               >
                 <option value="all">Все теги</option>
@@ -260,9 +291,14 @@ export default function ExpensesView() {
               <select
                 aria-label="Участник"
                 value={filters.memberId}
-                onChange={(event) =>
-                  setFilters((prev) => ({ ...prev, memberId: event.target.value }))
-                }
+                onChange={(event) => {
+                  const value = event.target.value;
+                  trackEvent("expense_filter_used", {
+                    screen: "expenses",
+                    properties: { filter: "member", enabled: value !== "all" },
+                  });
+                  setFilters((prev) => ({ ...prev, memberId: value }));
+                }}
                 className={selectClass}
               >
                 <option value="all">Все участники</option>

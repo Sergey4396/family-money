@@ -142,7 +142,19 @@ export async function registerUser(
        returning id, email, display_name`,
       [id, email, passwordHash, displayName],
     );
-    const user = mapUser(inserted.rows[0]);
+    const premium = await pool.query<{
+      is_premium: boolean;
+      premium_until: Date | string | null;
+    }>(
+      "select is_premium, premium_until from user_effective_premium where user_id = $1",
+      [id],
+    );
+    const user = mapUser({
+      ...inserted.rows[0],
+      is_premium: premium.rows[0]?.is_premium ?? false,
+      premium_until: premium.rows[0]?.premium_until ?? null,
+      is_admin: false,
+    });
     const token = await createSession(user.id);
     return { token, user };
   } catch (err) {
@@ -170,11 +182,10 @@ export async function loginUser(
 
   const result = await pool.query<LoginRow>(
     `select u.id, u.email, u.display_name, u.password_hash, u.is_admin,
-            (p.user_id is not null and p.is_active
-              and (p.expires_at is null or p.expires_at > now())) as is_premium,
-            p.expires_at as premium_until
+            coalesce(p.is_premium, false) as is_premium,
+            p.premium_until as premium_until
      from users u
-     left join premium_users p on p.user_id = u.id
+     left join user_effective_premium p on p.user_id = u.id
      where lower(u.email) = $1`,
     [email],
   );
@@ -200,13 +211,12 @@ export async function authenticateRequest(req: Request): Promise<PublicUser | nu
   const tokenHash = hashToken(token);
   const result = await pool.query<UserRow & { expires_at: Date }>(
     `select u.id, u.email, u.display_name, u.is_admin,
-            (p.user_id is not null and p.is_active
-              and (p.expires_at is null or p.expires_at > now())) as is_premium,
-            p.expires_at as premium_until,
+            coalesce(p.is_premium, false) as is_premium,
+            p.premium_until as premium_until,
             s.expires_at
      from sessions s
      join users u on u.id = s.user_id
-     left join premium_users p on p.user_id = u.id
+     left join user_effective_premium p on p.user_id = u.id
      where s.token_hash = $1`,
     [tokenHash],
   );

@@ -7,6 +7,7 @@ import { ensureSchema } from "./schema";
 import adminRouter from "./routes/admin";
 import analyticsRouter from "./routes/analytics";
 import authRouter from "./routes/auth";
+import internalRouter from "./routes/internal";
 import categoriesRouter from "./routes/categories";
 import expensesRouter from "./routes/expenses";
 import familyRouter from "./routes/family";
@@ -55,6 +56,7 @@ app.use("/api/tags", tagsRouter);
 app.use("/api/expenses", expensesRouter);
 app.use("/api/analytics", analyticsRouter);
 app.use("/api/admin", adminRouter);
+app.use("/api/internal", internalRouter);
 
 app.use("/api", requireAuth, (_req, res) => {
   res.status(404).json({ code: "not_found", message: "Метод API не найден." });
