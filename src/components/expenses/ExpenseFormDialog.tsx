@@ -9,6 +9,7 @@ import { PlusIcon, TrashIcon } from "@/components/icons";
 import { createExpense, deleteExpense, updateExpense } from "@/lib/api";
 import { ApiError } from "@/lib/apiClient";
 import PremiumOfferDialog from "@/components/PremiumOfferDialog";
+import { trackEvent } from "@/lib/tracker";
 import { MAX_NOTE_LENGTH, MAX_TAG_NAME } from "@/lib/constants";
 import { translateError } from "@/lib/errors";
 import { formatAmountInput, parseAmountInput } from "@/lib/format";
@@ -204,11 +205,15 @@ export default function ExpenseFormDialog({
       } catch {
         // localStorage может быть недоступен — не страшно
       }
+      trackEvent(expense ? "expense_updated" : "expense_added", {
+        screen: "expense_form",
+      });
       void refreshFamily();
       onSaved(spentAt);
       onClose();
     } catch (err) {
       if (err instanceof ApiError && err.code === "expense_limit_reached") {
+        trackEvent("expense_limit_reached", { screen: "expense_form" });
         setError(null);
         setPremiumOpen(true);
         return;
@@ -227,6 +232,7 @@ export default function ExpenseFormDialog({
     setSaving(true);
     try {
       await deleteExpense(expense.id);
+      trackEvent("expense_deleted", { screen: "expense_form" });
       void refreshFamily();
       onSaved(expense.spentAt);
       onClose();

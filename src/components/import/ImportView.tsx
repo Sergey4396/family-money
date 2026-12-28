@@ -8,6 +8,7 @@ import { CheckIcon, FileTextIcon, UploadIcon } from "@/components/icons";
 import PremiumOfferDialog from "@/components/PremiumOfferDialog";
 import { insertImportedExpenses, type ImportExpenseRow } from "@/lib/api";
 import { ApiError } from "@/lib/apiClient";
+import { trackEvent } from "@/lib/tracker";
 import { MAX_NOTE_LENGTH } from "@/lib/constants";
 import { formatShortDate } from "@/lib/dates";
 import { translateError } from "@/lib/errors";
@@ -170,6 +171,7 @@ export default function ImportView() {
         import_key: item.importKey,
       }));
       const added = await insertImportedExpenses(rows);
+      trackEvent("import_completed", { properties: { added } });
       void refreshFamily();
       setResult({
         added,
@@ -179,6 +181,7 @@ export default function ImportView() {
       });
     } catch (err) {
       if (err instanceof ApiError && err.code === "expense_limit_reached") {
+        trackEvent("expense_limit_reached", { screen: "import" });
         setImportError(null);
         setPremiumOpen(true);
       } else {

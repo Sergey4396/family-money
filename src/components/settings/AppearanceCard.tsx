@@ -2,6 +2,7 @@
 
 import { useTheme } from "@/components/ThemeProvider";
 import { MonitorIcon, MoonIcon, PaletteIcon, SunIcon } from "@/components/icons";
+import { trackEvent } from "@/lib/tracker";
 import type { ThemePreference } from "@/lib/theme";
 
 const OPTIONS: Array<{
@@ -39,7 +40,10 @@ export default function AppearanceCard() {
             <button
               key={option.value}
               type="button"
-              onClick={() => setPreference(option.value)}
+              onClick={() => {
+                setPreference(option.value);
+                trackEvent("theme_changed", { properties: { mode: option.value } });
+              }}
               aria-pressed={active}
               className={`flex flex-col items-center gap-2 rounded-xl border px-3 py-3 text-xs font-medium transition-colors ${
                 active

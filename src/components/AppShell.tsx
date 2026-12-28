@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import { useFamily } from "@/components/FamilyProvider";
@@ -18,6 +19,7 @@ import {
   UploadIcon,
   WalletIcon,
 } from "@/components/icons";
+import { trackEvent } from "@/lib/tracker";
 import { getInitials } from "@/lib/format";
 import { primaryButtonClass, secondaryButtonClass } from "@/lib/styles";
 
@@ -38,6 +40,24 @@ const NAV_ITEMS: Array<{
 export default function AppShell({ view }: { view: ViewKey }) {
   const { user, loading: authLoading } = useAuth();
   const { family, loading: familyLoading, error, refreshFamily } = useFamily();
+
+  useEffect(() => {
+    if (authLoading) {
+      return;
+    }
+    if (!user) {
+      trackEvent("app_open", { properties: { platform: "web" } });
+      trackEvent("screen_view", { screen: "welcome" });
+      return;
+    }
+    if (!familyLoading && !family) {
+      trackEvent("screen_view", { screen: "onboarding" });
+      return;
+    }
+    if (family) {
+      trackEvent("screen_view", { screen: view });
+    }
+  }, [authLoading, user, familyLoading, family, view]);
 
   if (authLoading) {
     return <FullScreenSpinner text="Загружаем…" />;

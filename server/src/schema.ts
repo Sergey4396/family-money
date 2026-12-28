@@ -16,6 +16,7 @@ create table if not exists users (
 );
 
 create unique index if not exists users_email_lower_idx on users (lower(email));
+alter table users add column if not exists is_admin boolean not null default false;
 
 create table if not exists sessions (
   token_hash text primary key,
@@ -106,9 +107,33 @@ create table if not exists premium_users (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- События продуктовой аналитики (первая-party, без сторонних SDK).
+create table if not exists analytics_events (
+  id bigserial primary key,
+  app text not null default 'family_money'
+    check (char_length(app) between 1 and 40),
+  user_id uuid references users (id) on delete set null,
+  install_id text,
+  session_id text,
+  event_name text not null check (char_length(event_name) between 1 and 64),
+  screen text,
+  platform text,
+  app_version text,
+  os_version text,
+  properties jsonb not null default '{}'::jsonb,
+  occurred_at timestamptz not null default now(),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists analytics_events_created_idx on analytics_events (created_at desc);
+create index if not exists analytics_events_name_idx on analytics_events (event_name);
+create index if not exists analytics_events_user_idx on analytics_events (user_id);
+create index if not exists analytics_events_install_idx on analytics_events (install_id);
 `;
 
 const SEED_PREMIUM_EMAILS = ["s.s.r@mail.ru"];
+const SEED_ADMIN_EMAILS = ["s.s.r@mail.ru"];
 
 export async function ensureSchema(): Promise<void> {
   await pool.query(SCHEMA_SQL);
@@ -120,6 +145,13 @@ export async function ensureSchema(): Promise<void> {
        from users
        where lower(email) = lower($1)
        on conflict (user_id) do nothing`,
+      [email],
+    );
+  }
+  // Аккаунты с доступом к админ-панели.
+  for (const email of SEED_ADMIN_EMAILS) {
+    await pool.query(
+      `update users set is_admin = true where lower(email) = lower($1)`,
       [email],
     );
   }

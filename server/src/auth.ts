@@ -11,6 +11,7 @@ export type PublicUser = {
   displayName: string;
   isPremium: boolean;
   premiumUntil: string | null;
+  isAdmin: boolean;
 };
 
 declare global {
@@ -29,6 +30,7 @@ type UserRow = {
   display_name: string;
   is_premium?: boolean;
   premium_until?: Date | string | null;
+  is_admin?: boolean;
 };
 
 type LoginRow = UserRow & {
@@ -45,6 +47,7 @@ function mapUser(row: UserRow): PublicUser {
     displayName: row.display_name,
     isPremium: active,
     premiumUntil: until,
+    isAdmin: Boolean(row.is_admin),
   };
 }
 
@@ -166,7 +169,7 @@ export async function loginUser(
   }
 
   const result = await pool.query<LoginRow>(
-    `select u.id, u.email, u.display_name, u.password_hash,
+    `select u.id, u.email, u.display_name, u.password_hash, u.is_admin,
             (p.user_id is not null and p.is_active
               and (p.expires_at is null or p.expires_at > now())) as is_premium,
             p.expires_at as premium_until
@@ -196,7 +199,7 @@ export async function authenticateRequest(req: Request): Promise<PublicUser | nu
   }
   const tokenHash = hashToken(token);
   const result = await pool.query<UserRow & { expires_at: Date }>(
-    `select u.id, u.email, u.display_name,
+    `select u.id, u.email, u.display_name, u.is_admin,
             (p.user_id is not null and p.is_active
               and (p.expires_at is null or p.expires_at > now())) as is_premium,
             p.expires_at as premium_until,
@@ -334,7 +337,21 @@ export async function updateDisplayName(req: Request, body: unknown): Promise<Pu
     ...updated.rows[0],
     is_premium: user.isPremium,
     premium_until: user.premiumUntil,
+    is_admin: user.isAdmin,
   });
+}
+
+/** Защита админ-методов API. */
+export function requireAdmin(req: Request, _res: Response, next: NextFunction): void {
+  if (!req.user) {
+    next(new HttpError(401, "unauthorized", "Сессия истекла. Войдите в аккаунт заново."));
+    return;
+  }
+  if (!req.user.isAdmin) {
+    next(new HttpError(403, "forbidden", "Доступно только администратору."));
+    return;
+  }
+  next();
 }
 
 /** Защита будущих премиум-методов API: доступ только при активном VIP. */

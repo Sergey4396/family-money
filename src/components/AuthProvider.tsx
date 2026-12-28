@@ -16,6 +16,7 @@ import {
   setAuthToken,
   setUnauthorizedHandler,
 } from "@/lib/apiClient";
+import { trackEvent } from "@/lib/tracker";
 
 export type AuthUser = {
   id: string;
@@ -23,6 +24,7 @@ export type AuthUser = {
   displayName: string;
   isPremium: boolean;
   premiumUntil: string | null;
+  isAdmin: boolean;
 };
 
 type AuthContextValue = {
@@ -102,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     setAuthToken(result.token);
     setUser(result.user);
+    trackEvent("login");
   }, []);
 
   const signUp = useCallback(
@@ -113,6 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       setAuthToken(result.token);
       setUser(result.user);
+      trackEvent("register");
     },
     [],
   );
@@ -125,6 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setAuthToken(null);
       setUser(null);
+      trackEvent("logout");
     }
   }, []);
 

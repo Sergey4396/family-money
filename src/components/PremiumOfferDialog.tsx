@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect } from "react";
 import Modal from "@/components/ui/Modal";
 import { useFamily } from "@/components/FamilyProvider";
 import { CheckIcon } from "@/components/icons";
 import { primaryButtonClass } from "@/lib/styles";
+import { trackEvent } from "@/lib/tracker";
 
 type PremiumOfferDialogProps = {
   limitReached?: boolean;
@@ -16,6 +18,13 @@ export default function PremiumOfferDialog({
 }: PremiumOfferDialogProps) {
   const { familyPremium, expenseCount, expenseLimit } = useFamily();
   const limit = expenseLimit ?? 200;
+
+  useEffect(() => {
+    trackEvent("premium_offer_viewed", {
+      screen: "premium_dialog",
+      properties: { limit_reached: limitReached },
+    });
+  }, [limitReached]);
 
   return (
     <Modal
