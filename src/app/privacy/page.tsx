@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Политика конфиденциальности" updated="26 декабря 2026 г.">
+    <LegalPage title="Политика конфиденциальности" updated="28 декабря 2026 г.">
       <section lang="ru" className="legal-section">
         <p>
           Настоящая Политика описывает, какие сведения обрабатываются в приложении
@@ -50,6 +50,14 @@ export default function PrivacyPage() {
             <strong>Технические данные:</strong> IP-адрес, время и user-agent запросов в
             журналах сервера — для защиты сервиса и диагностики ошибок.
           </li>
+          <li>
+            <strong>Аналитика использования:</strong> случайный идентификатор установки,
+            идентификатор сессии, названия событий и экранов, тип платформы
+            (iOS/Android/веб), версия приложения и ОС, ограниченные технические свойства
+            события (например, тип фильтра, этап распознавания чека, код ошибки API) и
+            идентификатор аккаунта, если вы вошли в облачный режим. В аналитику не
+            включаются суммы, комментарии, названия магазинов, фото чеков, email и пароли.
+          </li>
         </ul>
         <p>
           Мы не запрашиваем номера банковских карт, доступы к интернет-банку и иные
@@ -61,9 +69,12 @@ export default function PrivacyPage() {
         <p>
           Данные обрабатываются для регистрации и входа, ведения и синхронизации
           семейного бюджета, отображения информации участникам вашей семьи, обеспечения
-          безопасности, поддержки и исполнения требований закона. Основания — исполнение
-          договора (Условий использования), ваше согласие, законные интересы в части
-          безопасности и требования законодательства РФ.
+          безопасности, поддержки и исполнения требований закона. Данные также
+          используются для продуктовой аналитики и улучшения приложения и сайта: какие
+          экраны открывают пользователи, где возникают ошибки, какие функции
+          востребованы. Правовые основания — исполнение договора (Условий
+          использования), ваше согласие, законные интересы Оператора в улучшении сервиса
+          и требования законодательства РФ.
         </p>
 
         <h2>4. Кому передаются данные</h2>
@@ -71,14 +82,18 @@ export default function PrivacyPage() {
           Данные бюджета видны только участникам семьи, которых вы пригласили. Для
           хранения используется инфраструктура хостинга Timeweb Cloud (серверы на
           территории РФ). Мы не продаём данные, не показываем рекламу и не используем
-          сторонние системы аналитики или трекинга. Передача возможна только по
-          законному требованию уполномоченных органов.
+          сторонние системы аналитики или трекинга. Аналитика использования собирается
+          собственной системой на нашем сервере и не передаётся третьим лицам. Передача
+          возможна только по законному требованию уполномоченных органов.
         </p>
 
         <h2>5. Хранение и удаление</h2>
         <p>
           Данные облачного аккаунта хранятся, пока существует аккаунт. Резервные копии
-          базы данных хранятся не дольше 14 дней и затем перезаписываются.
+          базы данных хранятся не дольше 14 дней и затем перезаписываются. События
+          собственной аналитики хранятся не дольше 365 дней и автоматически удаляются.
+          При удалении аккаунта привязка событий к аккаунту (идентификатор пользователя)
+          удаляется; сами события остаются обезличенными до истечения срока хранения.
         </p>
         <p>
           <strong>Удалить аккаунт можно самостоятельно:</strong> в приложении или на сайте
@@ -139,7 +154,7 @@ export default function PrivacyPage() {
           the website at this domain process, why, and how you can manage it. The data
           controller is Sergey Riabinin, contact:{" "}
           <a href="mailto:info@riabinin.net">info@riabinin.net</a>. Last updated: December
-          26, 2026.
+          28, 2026.
         </p>
 
         <h3>Modes</h3>
@@ -161,6 +176,13 @@ export default function PrivacyPage() {
           <li>Family: family name, invite code, member names and roles.</li>
           <li>Budget: amounts, dates, categories, tags, notes, spender and import flag.</li>
           <li>Technical: IP address, request time and user agent in server logs for security and diagnostics.</li>
+          <li>
+            Usage analytics: a random installation ID, session ID, event and screen names,
+            platform (iOS/Android/web), app and OS versions, limited technical event
+            properties (e.g. filter type, receipt-recognition stage, API error code) and
+            your account ID when signed in. Analytics does not include amounts, notes,
+            merchant names, receipt photos, email addresses or passwords.
+          </li>
         </ul>
         <p>
           We do not request bank card numbers or online-banking credentials. Please do not
@@ -171,23 +193,30 @@ export default function PrivacyPage() {
         <p>
           We process data to register and authenticate users, store and sync the family
           budget, show it to members of your family, keep the service secure, provide
-          support and comply with law. Legal bases are performance of the Terms of Use,
-          your consent, legitimate security interests and applicable Russian law.
+          support and comply with law. We also use data for product analytics and to improve
+          the app and website (which screens are used, where errors occur, which features
+          are used). Legal bases are performance of the Terms of Use, your consent
+          (acceptance of this Policy and the Terms), legitimate interests in security and
+          improvement, and applicable Russian law.
         </p>
 
         <h3>Sharing</h3>
         <p>
           Budget data is visible only to the family members you invite. Storage is provided
           by Timeweb Cloud hosting (servers in Russia). We do not sell data, show ads or
-          use third-party analytics or tracking. Disclosure is possible only where required
-          by law.
+          use third-party analytics or tracking. Usage analytics is collected by our own
+          system on our server and is not shared with third parties. Disclosure is possible
+          only where required by law.
         </p>
 
         <h3>Retention and deletion</h3>
         <p>
           Cloud account data is kept while the account exists. Database backups are kept
-          for no more than 14 days. You can delete your account yourself in the app or on
-          this website: Settings → Delete account. This deletes your email, display name,
+          for no more than 14 days. Usage analytics events are kept for no more than 365
+          days and deleted automatically. When you delete your account, the link between
+          analytics events and your account is removed; the events remain pseudonymous
+          until their retention period expires. You can delete your account yourself in the
+          app or on this website: Settings → Delete account. This deletes your email, display name,
           password and sessions. If you are a family owner and other members remain,
           ownership passes to the next member and the family data stays; if you are the
           only member, the family and all its expenses, categories and tags are deleted. In
