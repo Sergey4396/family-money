@@ -9,6 +9,7 @@ const DEFAULT_CORS_ORIGINS = [
   "http://localhost:3000",
   "http://127.0.0.1:3000",
   "https://sergey4396-family-money-c82b.twc1.net",
+  "https://budget.riabinin.net",
 ];
 
 export const config = {
