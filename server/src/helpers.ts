@@ -5,9 +5,17 @@ import { HttpError } from "./http";
 
 export type FamilyRole = "owner" | "member";
 
+/** Сколько расходов можно бесплатно хранить в облачной семье. */
+export const FREE_CLOUD_EXPENSE_LIMIT = 200;
+
 export type Membership = {
   familyId: string;
   role: FamilyRole;
+};
+
+export type FamilyLimitState = {
+  isPremium: boolean;
+  count: number;
 };
 
 export type FamilyDto = {
@@ -357,7 +365,13 @@ export async function requireMembership(userId: string): Promise<Membership> {
 
 export async function getFamilyForUser(
   userId: string,
-): Promise<{ family: FamilyDto; role: FamilyRole } | null> {
+): Promise<{
+  family: FamilyDto;
+  role: FamilyRole;
+  isPremium: boolean;
+  expenseCount: number;
+  expenseLimit: number | null;
+} | null> {
   const result = await pool.query<{
     id: string;
     name: string;
@@ -375,6 +389,24 @@ export async function getFamilyForUser(
   if (!row) {
     return null;
   }
+
+  const premiumResult = await pool.query(
+    `select 1
+     from members m
+     join premium_users p on p.user_id = m.user_id
+     where m.family_id = $1
+       and p.is_active
+       and (p.expires_at is null or p.expires_at > now())
+     limit 1`,
+    [row.id],
+  );
+  const isPremium = (premiumResult.rowCount ?? 0) > 0;
+  const countResult = await pool.query<{ count: number }>(
+    "select count(*)::int as count from expenses where family_id = $1",
+    [row.id],
+  );
+  const expenseCount = Number(countResult.rows[0]?.count ?? 0);
+
   return {
     family: {
       id: row.id,
@@ -383,7 +415,64 @@ export async function getFamilyForUser(
       ownerId: row.owner_id,
     },
     role: row.role,
+    isPremium,
+    expenseCount,
+    expenseLimit: isPremium ? null : FREE_CLOUD_EXPENSE_LIMIT,
   };
+}
+
+/**
+ * Блокирует семью и возвращает, активен ли на ней Премиум и сколько расходов
+ * уже сохранено. Используется перед добавлением/импортом расходов.
+ */
+export async function getFamilyLimitState(
+  client: PoolClient,
+  familyId: string,
+): Promise<FamilyLimitState> {
+  await client.query("select id from families where id = $1 for update", [familyId]);
+  const premium = await client.query(
+    `select 1
+     from members m
+     join premium_users p on p.user_id = m.user_id
+     where m.family_id = $1
+       and p.is_active
+       and (p.expires_at is null or p.expires_at > now())
+     limit 1`,
+    [familyId],
+  );
+  if ((premium.rowCount ?? 0) > 0) {
+    return { isPremium: true, count: 0 };
+  }
+  const countResult = await client.query<{ count: number }>(
+    "select count(*)::int as count from expenses where family_id = $1",
+    [familyId],
+  );
+  return {
+    isPremium: false,
+    count: Number(countResult.rows[0]?.count ?? 0),
+  };
+}
+
+export function expenseLimitError(): HttpError {
+  return new HttpError(
+    403,
+    "expense_limit_reached",
+    `В бесплатной облачной версии можно хранить до ${FREE_CLOUD_EXPENSE_LIMIT} расходов. Для снятия лимита нужен Премиум.`,
+  );
+}
+
+export async function assertCanAddExpenses(
+  client: PoolClient,
+  familyId: string,
+  adding: number,
+): Promise<void> {
+  if (adding <= 0) {
+    return;
+  }
+  const state = await getFamilyLimitState(client, familyId);
+  if (!state.isPremium && state.count + adding > FREE_CLOUD_EXPENSE_LIMIT) {
+    throw expenseLimitError();
+  }
 }
 
 export async function listMembers(familyId: string): Promise<MemberDto[]> {

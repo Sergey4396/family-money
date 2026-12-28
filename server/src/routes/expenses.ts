@@ -4,6 +4,10 @@ import type { PoolClient } from "pg";
 import { currentUser, requireAuth } from "../auth";
 import { pool, withTransaction } from "../db";
 import {
+  assertCanAddExpenses,
+  FREE_CLOUD_EXPENSE_LIMIT,
+  expenseLimitError,
+  getFamilyLimitState,
   isUuid,
   mapExpenseRow,
   parseAmount,
@@ -87,6 +91,7 @@ router.post(
     const id = randomUUID();
 
     await withTransaction(async (client) => {
+      await assertCanAddExpenses(client, membership.familyId, 1);
       await validateExpenseReferences(client, membership.familyId, input);
       await client.query(
         `insert into expenses
@@ -199,6 +204,23 @@ router.post(
           "invalid_user",
           "Участник не найден в семье — обновите страницу и попробуйте снова",
         );
+      }
+
+      // Учитываем лимит бесплатного облака только для реально новых строк.
+      const limitState = await getFamilyLimitState(client, membership.familyId);
+      if (!limitState.isPremium) {
+        const importKeys = Array.from(new Set(rows.map((row) => row.importKey)));
+        const existing = await client.query<{ import_key: string }>(
+          `select import_key
+           from expenses
+           where family_id = $1 and import_key = any($2::text[])`,
+          [membership.familyId, importKeys],
+        );
+        const existingKeys = new Set(existing.rows.map((row) => row.import_key));
+        const newRows = importKeys.filter((key) => !existingKeys.has(key)).length;
+        if (limitState.count + newRows > FREE_CLOUD_EXPENSE_LIMIT) {
+          throw expenseLimitError();
+        }
       }
 
       let count = 0;
