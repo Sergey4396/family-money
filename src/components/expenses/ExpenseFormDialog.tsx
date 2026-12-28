@@ -7,6 +7,8 @@ import { useAuth } from "@/components/AuthProvider";
 import { useFamily } from "@/components/FamilyProvider";
 import { PlusIcon, TrashIcon } from "@/components/icons";
 import { createExpense, deleteExpense, updateExpense } from "@/lib/api";
+import { ApiError } from "@/lib/apiClient";
+import PremiumOfferDialog from "@/components/PremiumOfferDialog";
 import { MAX_NOTE_LENGTH, MAX_TAG_NAME } from "@/lib/constants";
 import { translateError } from "@/lib/errors";
 import { formatAmountInput, parseAmountInput } from "@/lib/format";
@@ -40,7 +42,7 @@ export default function ExpenseFormDialog({
   onSaved,
 }: ExpenseFormDialogProps) {
   const { user } = useAuth();
-  const { family, members, categories, tags, addTag } = useFamily();
+  const { family, members, categories, tags, addTag, refreshFamily } = useFamily();
 
   const isEdit = expense !== null;
   const currentUserId = user?.id ?? members[0]?.userId ?? "";
@@ -68,6 +70,7 @@ export default function ExpenseFormDialog({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [premiumOpen, setPremiumOpen] = useState(false);
 
   // Для нового расхода подставляем категорию, которой пользователь пользовался
   // в прошлый раз (хранится локально в браузере).
@@ -201,9 +204,15 @@ export default function ExpenseFormDialog({
       } catch {
         // localStorage может быть недоступен — не страшно
       }
+      void refreshFamily();
       onSaved(spentAt);
       onClose();
     } catch (err) {
+      if (err instanceof ApiError && err.code === "expense_limit_reached") {
+        setError(null);
+        setPremiumOpen(true);
+        return;
+      }
       setError(translateError(err, "Не удалось сохранить расход"));
     } finally {
       setSaving(false);
@@ -218,6 +227,7 @@ export default function ExpenseFormDialog({
     setSaving(true);
     try {
       await deleteExpense(expense.id);
+      void refreshFamily();
       onSaved(expense.spentAt);
       onClose();
     } catch (err) {
@@ -228,6 +238,7 @@ export default function ExpenseFormDialog({
   }
 
   return (
+    <>
     <Modal
       title={isEdit ? "Редактировать расход" : "Новый расход"}
       onClose={onClose}
@@ -467,5 +478,9 @@ export default function ExpenseFormDialog({
         )}
       </form>
     </Modal>
+    {premiumOpen && (
+      <PremiumOfferDialog limitReached onClose={() => setPremiumOpen(false)} />
+    )}
+    </>
   );
 }

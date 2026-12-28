@@ -12,6 +12,7 @@ import {
   XIcon,
 } from "@/components/icons";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import PremiumOfferDialog from "@/components/PremiumOfferDialog";
 import {
   leaveFamily,
   regenerateInviteCode,
@@ -40,7 +41,20 @@ type ConfirmState =
 
 export default function FamilyCard() {
   const { user } = useAuth();
-  const { family, role, members, refreshFamily, refreshMembers } = useFamily();
+  const {
+    family,
+    role,
+    members,
+    familyPremium,
+    expenseCount,
+    expenseLimit,
+    refreshFamily,
+    refreshMembers,
+  } = useFamily();
+
+  const [premiumOpen, setPremiumOpen] = useState(false);
+  const cloudLimit = expenseLimit ?? 200;
+  const cloudProgress = Math.min(100, Math.round((expenseCount / cloudLimit) * 100));
 
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
@@ -275,6 +289,48 @@ export default function FamilyCard() {
           {copyError && <p className={`${errorBoxClass} mt-2`}>{copyError}</p>}
         </div>
 
+        <div
+          className={`rounded-xl border p-4 ${
+            familyPremium
+              ? "border-amber-500/30 bg-amber-500/[0.06]"
+              : "border-foreground/10 bg-foreground/[0.02]"
+          }`}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium">
+                {familyPremium
+                  ? "Облако без ограничений"
+                  : `Расходов в облаке: ${expenseCount} из ${cloudLimit}`}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-foreground/50">
+                {familyPremium
+                  ? "Премиум активен для всех участников семьи."
+                  : "Бесплатное облако семьи — до 200 расходов. Локальный режим на устройстве — без ограничений."}
+              </p>
+            </div>
+            {!familyPremium && (
+              <button
+                type="button"
+                onClick={() => setPremiumOpen(true)}
+                className="shrink-0 text-xs font-medium text-amber-700 underline-offset-2 hover:underline dark:text-amber-300"
+              >
+                Подробнее
+              </button>
+            )}
+          </div>
+          {!familyPremium && (
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-foreground/[0.08]">
+              <div
+                className={`h-full rounded-full ${
+                  expenseCount >= cloudLimit ? "bg-red-500" : "bg-foreground/45"
+                }`}
+                style={{ width: `${cloudProgress}%` }}
+              />
+            </div>
+          )}
+        </div>
+
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-foreground/45">
             Участники{" "}
@@ -341,6 +397,13 @@ export default function FamilyCard() {
           </button>
         </div>
       </div>
+
+      {premiumOpen && (
+        <PremiumOfferDialog
+          limitReached={expenseCount >= cloudLimit}
+          onClose={() => setPremiumOpen(false)}
+        />
+      )}
 
       {confirm && (
         <ConfirmDialog

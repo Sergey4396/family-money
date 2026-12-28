@@ -35,6 +35,9 @@ export async function deleteAccount(): Promise<void> {
 export async function loadMembership(): Promise<{
   family: Family;
   role: FamilyRole;
+  isPremium: boolean;
+  expenseCount: number;
+  expenseLimit: number | null;
 } | null> {
   return apiRequest("/api/family");
 }

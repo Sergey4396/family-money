@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import { useFamily } from "@/components/FamilyProvider";
 import { CheckIcon, FileTextIcon, UploadIcon } from "@/components/icons";
+import PremiumOfferDialog from "@/components/PremiumOfferDialog";
 import { insertImportedExpenses, type ImportExpenseRow } from "@/lib/api";
+import { ApiError } from "@/lib/apiClient";
 import { MAX_NOTE_LENGTH } from "@/lib/constants";
 import { formatShortDate } from "@/lib/dates";
 import { translateError } from "@/lib/errors";
@@ -37,7 +39,7 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 export default function ImportView() {
   const { user } = useAuth();
-  const { family, members, categories } = useFamily();
+  const { family, members, categories, refreshFamily } = useFamily();
 
   const [parsing, setParsing] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
@@ -50,6 +52,7 @@ export default function ImportView() {
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
+  const [premiumOpen, setPremiumOpen] = useState(false);
 
   const mappingReady = Boolean(
     mapping && mapping.dateCol >= 0 && (mapping.amountCol >= 0 || mapping.expenseCol >= 0),
@@ -167,6 +170,7 @@ export default function ImportView() {
         import_key: item.importKey,
       }));
       const added = await insertImportedExpenses(rows);
+      void refreshFamily();
       setResult({
         added,
         duplicates: rows.length - added,
@@ -174,7 +178,12 @@ export default function ImportView() {
         amount: extractedTotal,
       });
     } catch (err) {
-      setImportError(translateError(err, "Не удалось импортировать расходы"));
+      if (err instanceof ApiError && err.code === "expense_limit_reached") {
+        setImportError(null);
+        setPremiumOpen(true);
+      } else {
+        setImportError(translateError(err, "Не удалось импортировать расходы"));
+      }
     } finally {
       setImporting(false);
     }
@@ -563,6 +572,10 @@ export default function ImportView() {
             </>
           )}
         </section>
+      )}
+
+      {premiumOpen && (
+        <PremiumOfferDialog limitReached onClose={() => setPremiumOpen(false)} />
       )}
     </div>
   );

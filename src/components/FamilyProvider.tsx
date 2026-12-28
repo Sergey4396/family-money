@@ -27,6 +27,9 @@ type FamilyContextValue = {
   members: Member[];
   categories: Category[];
   tags: Tag[];
+  familyPremium: boolean;
+  expenseCount: number;
+  expenseLimit: number | null;
   refreshFamily: () => Promise<void>;
   refreshMembers: () => Promise<void>;
   refreshCategories: () => Promise<void>;
@@ -47,6 +50,9 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
   const [members, setMembers] = useState<Member[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
+  const [familyPremium, setFamilyPremium] = useState(false);
+  const [expenseCount, setExpenseCount] = useState(0);
+  const [expenseLimit, setExpenseLimit] = useState<number | null>(null);
 
   const requestRef = useRef(0);
   const familyIdRef = useRef<string | null>(null);
@@ -88,6 +94,9 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
         setMembers([]);
         setCategories([]);
         setTags([]);
+        setFamilyPremium(false);
+        setExpenseCount(0);
+        setExpenseLimit(null);
         setLoading(false);
         return;
       }
@@ -103,6 +112,9 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
       }
 
       applyFamily(membership.family, membership.role);
+      setFamilyPremium(membership.isPremium);
+      setExpenseCount(membership.expenseCount);
+      setExpenseLimit(membership.expenseLimit);
       setMembers(membersData);
       setCategories(categoriesData);
       setTags(tagsData);
@@ -136,6 +148,9 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
         setMembers([]);
         setCategories([]);
         setTags([]);
+        setFamilyPremium(false);
+        setExpenseCount(0);
+        setExpenseLimit(null);
         setError(null);
         setLoading(false);
       }
@@ -252,6 +267,9 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
       members,
       categories,
       tags,
+      familyPremium,
+      expenseCount,
+      expenseLimit,
       refreshFamily,
       refreshMembers,
       refreshCategories,
@@ -266,6 +284,9 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
       members,
       categories,
       tags,
+      familyPremium,
+      expenseCount,
+      expenseLimit,
       refreshFamily,
       refreshMembers,
       refreshCategories,
