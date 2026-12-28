@@ -153,6 +153,25 @@ create table if not exists admin_audit_log (
 );
 create index if not exists admin_audit_created_idx on admin_audit_log (created_at desc);
 
+-- Подписки App Store: состояние для проверки/уведомлений Apple.
+create table if not exists apple_subscriptions (
+  original_transaction_id text primary key,
+  user_id uuid references users (id) on delete set null,
+  product_id text not null,
+  environment text not null default 'Production'
+    check (environment in ('Production', 'Sandbox')),
+  status text not null default 'active'
+    check (status in ('active', 'expired', 'revoked')),
+  expires_at timestamptz,
+  app_account_token text,
+  last_transaction_id text,
+  raw_payload jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists apple_subscriptions_user_idx on apple_subscriptions (user_id);
+create index if not exists apple_subscriptions_expires_idx on apple_subscriptions (expires_at);
+
 -- Итоговый премиум-статус пользователя: локальный premium_users (IAP/промо)
 -- ИЛИ глобальный VIP по email из vip_emails.
 create or replace view user_effective_premium as

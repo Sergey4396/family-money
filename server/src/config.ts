@@ -23,4 +23,8 @@ export const config = {
   sessionTtlDays: Number(process.env.SESSION_TTL_DAYS ?? 90),
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS ?? 10),
   internalApiKey: process.env.INTERNAL_API_KEY ?? "",
+  appstoreIssuerId: process.env.APPSTORE_ISSUER_ID ?? "",
+  appstoreKeyId: process.env.APPSTORE_KEY_ID ?? "",
+  appstoreKeyPath: process.env.APPSTORE_KEY_PATH ?? "",
+  appstoreBundleId: process.env.APPSTORE_BUNDLE_ID ?? "net.riabinin.myExpenses",
 };

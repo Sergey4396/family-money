@@ -115,6 +115,8 @@ tools/test-statement.mts     тесты разбора выписок
 | `POST` | `/api/auth/register` | регистрация `{ email, password, displayName }` → `{ token, user }` |
 | `POST` | `/api/auth/login` | вход `{ email, password }` → `{ token, user }` |
 | `POST` | `/api/auth/logout` | удалить текущую сессию |
+| `POST` | `/api/premium/ios/verify` | проверка транзакции StoreKit 2 (авторизация) |
+| `POST` | `/api/premium/ios/notifications` | вебхук App Store Server Notifications V2 |
 | `GET` | `/api/auth/me` | текущий пользователь |
 | `PATCH` | `/api/auth/profile` | сменить имя `{ displayName }` |
 | `DELETE` | `/api/auth/account` | удалить аккаунт и связанные данные |
@@ -167,6 +169,9 @@ tools/test-statement.mts     тесты разбора выписок
 - `premium_users` — локальный VIP/Премиум (будущие IAP/промо).
 - `vip_emails` — глобальный VIP по email для всех продуктов (ручное управление
   из `/admin/vip/`), `admin_audit_log` — журнал действий админов.
+- `apple_subscriptions` — подписки App Store (original transaction id, user,
+  product, environment, status, expires_at); `premium_users` обновляется при
+  проверке чека/вебхука (`source='ios'`).
 - `analytics_events` — события продуктовой аналитики (приложение, `user_id` или
   `install_id`, сессия, имя события, экран, платформа/версии, свойства);
   события шлют iOS-приложение и веб-версия. Дашборд — `/admin/analytics/`
